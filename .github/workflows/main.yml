@@ -20,11 +20,9 @@ jobs:
       - name: Install Dependencies & Clang Toolchain
         run: |
           sudo apt-get update
-          sudo apt-get install -y bc bison build-essential ccache curl flex git libssl-dev libelf-dev python3 zip unzip wget lz4 zstd jq
+          sudo apt-get install -y bc bison build-essential ccache curl flex git libssl-dev libelf-dev python3 zip unzip wget lz4 zstd
           mkdir -p clang
-          CLANG_URL=$(curl -s https://github.com | jq -r '.assets[] | select(.name | endswith(".tar.gz")) | .browser_download_url' | head -n 1)
-          echo "Mengunduh Clang dari: $CLANG_URL"
-          wget -q "$CLANG_URL" -O clang.tar.gz
+          wget -q https://github.com/ZyCromerZ/Clang/releases/download/16.0.6-20260807-release/Clang-16.0.6-20260807.tar.gz -O clang.tar.gz
           tar -xzf clang.tar.gz -C clang
           rm -f clang.tar.gz
 
