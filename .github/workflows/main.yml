@@ -1,4 +1,4 @@
-name: Build Mahiru 5.10.252 GKI
+name: Build Mahiru 5.10.252 Vanilla GKI
 
 on:
   workflow_dispatch:
@@ -17,22 +17,29 @@ jobs:
         with:
           fetch-depth: 1
 
-      - name: Install Dependencies & AOSP Clang 19
+      - name: Install Dependencies & Clang Toolchain
         run: |
           sudo apt-get update
-          sudo apt-get install -y bc bison build-essential ccache curl flex git libssl-dev libelf-dev python3 zip unzip wget lz4
+          sudo apt-get install -y bc bison build-essential ccache curl flex git libssl-dev libelf-dev python3 zip unzip wget lz4 zstd
           mkdir -p clang
-          wget -q https://googlesource.com -O clang.tar.gz
+          wget -q https://github.com -O clang.tar.gz
           tar -xzf clang.tar.gz -C clang
           rm -f clang.tar.gz
 
       - name: Update Sublevel to 5.10.252 (AOSP)
         run: |
           git config user.name "juicy27"
-          git config user.email "juicy27@users.noreply.github.com"
+          git config user.email "juicy27@://github.com"
           git remote add aosp https://googlesource.com
           git fetch --depth=1 aosp android12-5.10
           git merge --no-edit --allow-unrelated-histories -X ours aosp/android12-5.10 || true
+
+      - name: Remove KernelSU (Make Clean Vanilla)
+        run: |
+          rm -rf KernelSU drivers/kernelsu
+          sed -i '/kernelsu/d' drivers/Kconfig
+          sed -i '/kernelsu/d' drivers/Makefile
+          sed -i '/CONFIG_KSU/d' arch/arm64/configs/gki_defconfig
 
       - name: Configure Defconfig (NoLTO Anti-Bootloop MTK)
         run: |
@@ -54,10 +61,10 @@ jobs:
           sed -i 's/do.devicecheck=1/do.devicecheck=0/g' anykernel.sh
           sed -i 's/block=\/dev\/block\/platform\/omap\/omap_hsmmc.0\/by-name\/boot;/block=boot;/g' anykernel.sh
           sed -i 's/is_slot_device=0;/is_slot_device=auto;/g' anykernel.sh
-          zip -r9 ../Mahiru-5.10.252-Custom-AK3.zip * -x .git README.md *placeholder
+          zip -r9 ../Mahiru-5.10.252-Vanilla-NoLTO-AK3.zip * -x .git README.md *placeholder
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Mahiru-5.10.252-Custom-AK3
-          path: Mahiru-5.10.252-Custom-AK3.zip
+          name: Mahiru-5.10.252-Vanilla-NoLTO-AK3
+          path: Mahiru-5.10.252-Vanilla-NoLTO-AK3.zip
