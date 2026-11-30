@@ -1,0 +1,63 @@
+name: Build Mahiru 5.10.252 GKI
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-kernel:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Maximize Build Space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /usr/local/lib/android
+          df -h
+
+      - name: Checkout Mahiru Source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Install Dependencies & AOSP Clang 19
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc bison build-essential ccache curl flex git libssl-dev libelf-dev python3 zip unzip wget lz4
+          mkdir -p clang
+          wget -q https://googlesource.com -O clang.tar.gz
+          tar -xzf clang.tar.gz -C clang
+          rm -f clang.tar.gz
+
+      - name: Update Sublevel to 5.10.252 (AOSP)
+        run: |
+          git config user.name "juicy27"
+          git config user.email "juicy27@users.noreply.github.com"
+          git remote add aosp https://googlesource.com
+          git fetch --depth=1 aosp android12-5.10
+          git merge --no-edit --allow-unrelated-histories -X ours aosp/android12-5.10 || true
+
+      - name: Configure Defconfig (NoLTO Anti-Bootloop MTK)
+        run: |
+          echo "CONFIG_LTO_NONE=y" >> arch/arm64/configs/gki_defconfig
+          echo "# CONFIG_LTO_CLANG_THIN is not set" >> arch/arm64/configs/gki_defconfig
+          echo "# CONFIG_LTO_CLANG_FULL is not set" >> arch/arm64/configs/gki_defconfig
+
+      - name: Compile Kernel Image
+        run: |
+          export PATH="$PWD/clang/bin:$PATH"
+          make O=out ARCH=arm64 CC=clang LLVM=1 LLVM_IAS=1 gki_defconfig
+          make -j$(nproc) O=out ARCH=arm64 CC=clang LLVM=1 LLVM_IAS=1 CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi- Image
+
+      - name: Package AnyKernel3
+        run: |
+          git clone --depth=1 https://github.com
+          cp out/arch/arm64/boot/Image AnyKernel3/
+          cd AnyKernel3
+          sed -i 's/do.devicecheck=1/do.devicecheck=0/g' anykernel.sh
+          sed -i 's/block=\/dev\/block\/platform\/omap\/omap_hsmmc.0\/by-name\/boot;/block=boot;/g' anykernel.sh
+          sed -i 's/is_slot_device=0;/is_slot_device=auto;/g' anykernel.sh
+          zip -r9 ../Mahiru-5.10.252-Custom-AK3.zip * -x .git README.md *placeholder
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Mahiru-5.10.252-Custom-AK3
+          path: Mahiru-5.10.252-Custom-AK3.zip
