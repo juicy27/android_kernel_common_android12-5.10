@@ -20,16 +20,18 @@ jobs:
       - name: Install Dependencies & Clang Toolchain
         run: |
           sudo apt-get update
-          sudo apt-get install -y bc bison build-essential ccache curl flex git libssl-dev libelf-dev python3 zip unzip wget lz4 zstd
+          sudo apt-get install -y bc bison build-essential ccache curl flex git libssl-dev libelf-dev python3 zip unzip wget lz4 zstd jq
           mkdir -p clang
-          wget -q https://github.com -O clang.tar.gz
+          CLANG_URL=$(curl -s https://github.com | jq -r '.assets[] | select(.name | endswith(".tar.gz")) | .browser_download_url' | head -n 1)
+          echo "Mengunduh Clang dari: $CLANG_URL"
+          wget -q "$CLANG_URL" -O clang.tar.gz
           tar -xzf clang.tar.gz -C clang
           rm -f clang.tar.gz
 
       - name: Update Sublevel to 5.10.252 (AOSP)
         run: |
           git config user.name "juicy27"
-          git config user.email "juicy27@://github.com"
+          git config user.email "juicy27@users.noreply.github.com"
           git remote add aosp https://googlesource.com
           git fetch --depth=1 aosp android12-5.10
           git merge --no-edit --allow-unrelated-histories -X ours aosp/android12-5.10 || true
@@ -55,7 +57,7 @@ jobs:
 
       - name: Package AnyKernel3
         run: |
-          git clone --depth=1 https://github.com
+          git clone --depth=1 https://github.com AnyKernel3
           cp out/arch/arm64/boot/Image AnyKernel3/
           cd AnyKernel3
           sed -i 's/do.devicecheck=1/do.devicecheck=0/g' anykernel.sh
