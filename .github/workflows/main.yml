@@ -30,7 +30,7 @@ jobs:
         run: |
           git config user.name "juicy27"
           git config user.email "juicy27@users.noreply.github.com"
-          git remote add aosp https://googlesource.com
+          git remote add aosp https://android.googlesource.com/kernel/common
           git fetch --depth=1 aosp android12-5.10
           git merge --no-edit --allow-unrelated-histories -X ours aosp/android12-5.10 || true
 
@@ -55,7 +55,7 @@ jobs:
 
       - name: Package AnyKernel3
         run: |
-          git clone --depth=1 https://github.com AnyKernel3
+          git clone --depth=1 https://github.com/KernelSU/AnyKernel3 AnyKernel3
           cp out/arch/arm64/boot/Image AnyKernel3/
           cd AnyKernel3
           sed -i 's/do.devicecheck=1/do.devicecheck=0/g' anykernel.sh
